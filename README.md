@@ -1,6 +1,6 @@
 # DynuUpdater
 
-Keeps a dynu.com domain updated with your current IP address.
+A windows service that Keeps a dynu.com domain updated with your current IP address.  It makes calls to `https://esfbc.com/myip.php` to retrieve your WAN address, and to the dynu.com API to confirm and update the domain settings.
 
 ## Installation
 
