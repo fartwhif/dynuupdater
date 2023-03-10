@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.4.33205.214
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DynuUpdater", "DynuUpdater\DynuUpdater.csproj", "{D7B0A376-C378-47C9-A642-7394C6E02134}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DynuUpdaterTest", "DynuUpdaterTest\DynuUpdaterTest.csproj", "{6D143BD0-493E-40FA-80C6-FCD26B23F116}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D7B0A376-C378-47C9-A642-7394C6E02134}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7B0A376-C378-47C9-A642-7394C6E02134}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7B0A376-C378-47C9-A642-7394C6E02134}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7B0A376-C378-47C9-A642-7394C6E02134}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D143BD0-493E-40FA-80C6-FCD26B23F116}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D143BD0-493E-40FA-80C6-FCD26B23F116}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D143BD0-493E-40FA-80C6-FCD26B23F116}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D143BD0-493E-40FA-80C6-FCD26B23F116}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {825FF092-B57E-4BB6-8C48-446D3ECCE69E}
+	EndGlobalSection
+EndGlobal
