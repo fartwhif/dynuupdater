@@ -80,7 +80,7 @@ namespace DynuUpdater
                         return Abort($"domain list response status code was {domainListResponse.statusCode}");
                     }
                     List<Domain> domains = domainListResponse.domains;
-                    Domain domain = domains.Where(k => k.name == domainToUpdate).FirstOrDefault();
+                    Domain domain = domains.FirstOrDefault(k => k.name == domainToUpdate);
                     if (domain == null)
                     {
                         return Abort($"did not find {domainToUpdate} in domain list");
