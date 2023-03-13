@@ -79,6 +79,10 @@ namespace DynuUpdater
                     {
                         return Abort($"domain list response status code was {domainListResponse.statusCode}");
                     }
+                    if (domainListResponse.domains == null)
+                    {
+                        return Abort($"domain list is null");
+                    }
                     List<Domain> domains = domainListResponse.domains;
                     Domain domain = domains.FirstOrDefault(k => k.name == domainToUpdate);
                     if (domain == null)
