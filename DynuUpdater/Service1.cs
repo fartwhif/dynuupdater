@@ -11,12 +11,15 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.ServiceProcess;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace DynuUpdater
 {
     public partial class DynuUpdater : ServiceBase
     {
+        private bool dirty = true;
+        private string prevIp = null;
         private Thread mainThread = null;
         private CancellationTokenSource cts = null;
         public DynuUpdater()
@@ -31,9 +34,6 @@ namespace DynuUpdater
         {
             StopMainLoop();
         }
-
-        
-
         public void StopMainLoop()
         {
             if (cts != null && !cts.Token.IsCancellationRequested)
@@ -50,8 +50,9 @@ namespace DynuUpdater
         }
         private bool MainLoop()
         {
+            Exception ex = null;
             string domainToUpdate = ConfigurationManager.AppSettings["domain"];
-            Log($"started, keeping {domainToUpdate} updated with my ip address");
+            Log($"Keeping {domainToUpdate} updated with current internet IP address.");
             while (true)
             {
                 Thread.Sleep(10000);
@@ -61,7 +62,11 @@ namespace DynuUpdater
                 }
                 if (!dirty)
                 {
-                    string myIp = getMyIp();
+                    string myIp = null;
+                    if (!getMyIp(out myIp, out ex))
+                    {
+                        return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
+                    }
                     if (prevIp != myIp)
                     {
                         dirty = true;
@@ -70,7 +75,11 @@ namespace DynuUpdater
                 }
                 if (dirty)
                 {
-                    DomainListResponse domainListResponse = GetDomainList();
+                    DomainListResponse domainListResponse = null;
+                    if (!GetDomainList(out domainListResponse, out ex))
+                    {
+                        return Abort($"Failed to obtain domain list.  Detail:{Environment.NewLine}{ex}");
+                    }
                     if (domainListResponse == null)
                     {
                         return Abort($"domain list response is null");
@@ -89,7 +98,15 @@ namespace DynuUpdater
                     {
                         return Abort($"did not find {domainToUpdate} in domain list");
                     }
-                    string myIp = getMyIp();
+                    string myIp = null;
+                    if (!getMyIp(out myIp, out ex))
+                    {
+                        return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
+                    }
+                    if (prevIp != myIp)
+                    {
+                        Log($"current ip address is: {myIp}");
+                    }
                     prevIp = myIp;
                     if (domain.ipv4Address != myIp)
                     {
@@ -98,7 +115,11 @@ namespace DynuUpdater
                             ipv4Address = myIp,
                             name = domainToUpdate,
                         };
-                        DomainUpdateResponse dur = UpdateDomain(update, domain.id);
+                        DomainUpdateResponse dur = null;
+                        if (!UpdateDomain(update, domain.id, out dur, out ex))
+                        {
+                            return Abort($"Failed to update domain.  Detail:{Environment.NewLine}{ex}");
+                        }
                         if (dur == null)
                         {
                             return Abort($"update domain response was null");
@@ -116,31 +137,51 @@ namespace DynuUpdater
                 }
             }
         }
-        private bool dirty = true;
-        private string prevIp = null;
+
         private bool Abort(string why)
         {
             cts.Cancel();
             Log($"aborted because: {why}");
             return false;
         }
-        private DomainListResponse GetDomainList()
+        private bool GetDomainList(out DomainListResponse response, out Exception ex)
         {
-            string dlr = GetDynuClient().GetStringAsync("https://api.dynu.com/v2/dns").Result;
-            DomainListResponse domainListResponse = JsonConvert.DeserializeObject<DomainListResponse>(dlr);
-            return domainListResponse;
+            ex = null;
+            response = null;
+            try
+            {
+                string dlr = GetDynuClient().GetStringAsync("https://api.dynu.com/v2/dns").Result;
+                response = JsonConvert.DeserializeObject<DomainListResponse>(dlr);
+                return true;
+            }
+            catch (Exception e)
+            {
+                ex = e;
+                return false;
+            }
+
         }
-        private DomainUpdateResponse UpdateDomain(DomainUpdate update, int id)
+        private bool UpdateDomain(DomainUpdate update, int id, out DomainUpdateResponse response, out Exception ex)
         {
-            string bod = JsonConvert.SerializeObject(update);
-            Log($"sending update: {bod}");
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            StringContent body2 = new StringContent(bod, Encoding.UTF8, "application/json");
-            HttpResponseMessage res2 = GetDynuClient().PostAsync($"https://api.dynu.com/v2/dns/{id}", body2, cts.Token).Result;
-            string res3 = res2.Content.ReadAsStringAsync().Result;
-            DomainUpdateResponse response = JsonConvert.DeserializeObject<DomainUpdateResponse>(res3);
-            Log($"update sent");
-            return response;
+            response = null;
+            ex = null;
+            try
+            {
+                string bod = JsonConvert.SerializeObject(update);
+                Log($"sending update: {bod}");
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                StringContent body2 = new StringContent(bod, Encoding.UTF8, "application/json");
+                HttpResponseMessage res2 = GetDynuClient().PostAsync($"https://api.dynu.com/v2/dns/{id}", body2, cts.Token).Result;
+                string res3 = res2.Content.ReadAsStringAsync().Result;
+                response = JsonConvert.DeserializeObject<DomainUpdateResponse>(res3);
+                Log($"update sent");
+                return true;
+            }
+            catch (Exception e)
+            {
+                ex = e;
+                return false;
+            }
         }
         private HttpClient GetDynuClient()
         {
@@ -151,9 +192,27 @@ namespace DynuUpdater
             client.DefaultRequestHeaders.Add("API-Key", key);
             return client;
         }
-        private string getMyIp()
+        private bool getMyIp(out string address, out Exception ex)
         {
-            return new HttpClient().GetStringAsync("https://esfbc.com/myip.php").Result;
+            address = null;
+            ex = null;
+            try
+            {
+                string response = new HttpClient().GetStringAsync("http://checkip.dynu.com").Result;
+                var match = Regex.Match(response, @"\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b");
+                if (!match.Success)
+                {
+                    address = null;
+                    return false;
+                }
+                address = match.Value;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ex = e;
+                return false;
+            }
         }
         private void Log(string what)
         {
