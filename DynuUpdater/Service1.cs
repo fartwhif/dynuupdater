@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Configuration;
-using System.Data;
 using System.Diagnostics;
 using System.Linq;
 using System.Net;
@@ -62,8 +61,7 @@ namespace DynuUpdater
                 }
                 if (!dirty)
                 {
-                    string myIp = null;
-                    if (!getMyIp(out myIp, out ex))
+                    if (!getMyIp(out string myIp, out ex))
                     {
                         return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
                     }
@@ -75,8 +73,7 @@ namespace DynuUpdater
                 }
                 if (dirty)
                 {
-                    DomainListResponse domainListResponse = null;
-                    if (!GetDomainList(out domainListResponse, out ex))
+                    if (!GetDomainList(out DomainListResponse domainListResponse, out ex))
                     {
                         return Abort($"Failed to obtain domain list.  Detail:{Environment.NewLine}{ex}");
                     }
@@ -98,8 +95,7 @@ namespace DynuUpdater
                     {
                         return Abort($"did not find {domainToUpdate} in domain list");
                     }
-                    string myIp = null;
-                    if (!getMyIp(out myIp, out ex))
+                    if (!getMyIp(out string myIp, out ex))
                     {
                         return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
                     }
@@ -115,8 +111,7 @@ namespace DynuUpdater
                             ipv4Address = myIp,
                             name = domainToUpdate,
                         };
-                        DomainUpdateResponse dur = null;
-                        if (!UpdateDomain(update, domain.id, out dur, out ex))
+                        if (!UpdateDomain(update, domain.id, out DomainUpdateResponse dur, out ex))
                         {
                             return Abort($"Failed to update domain.  Detail:{Environment.NewLine}{ex}");
                         }
@@ -199,7 +194,7 @@ namespace DynuUpdater
             try
             {
                 string response = new HttpClient().GetStringAsync("http://checkip.dynu.com").Result;
-                var match = Regex.Match(response, @"\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b");
+                Match match = Regex.Match(response, @"\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b");
                 if (!match.Success)
                 {
                     address = null;
