@@ -127,20 +127,32 @@ namespace DynuUpdater
                                             {
                                                 Log($"Failed to update domain.  Detail:{Environment.NewLine}{ex}");
                                             }
-                                            if (dur == null)
+                                            else
                                             {
-                                                Log($"update domain response was null");
-                                            }
-                                            if (dur.statusCode != 200)
-                                            {
-                                                Log($"update domain response status code was {dur.statusCode}");
+                                                if (dur == null)
+                                                {
+                                                    Log($"update domain response was null");
+                                                }
+                                                else
+                                                {
+                                                    if (dur.statusCode != 200)
+                                                    {
+                                                        Log($"update domain response status code was {dur.statusCode}");
+                                                    }
+                                                    else
+                                                    {
+                                                        string sDur = JsonConvert.SerializeObject(dur);
+                                                        Log($"update response: {sDur}");
+                                                        dirty = false;
+                                                    }
+                                                }
                                             }
                                         }
                                         else
                                         {
                                             Log($"domain ip address confirmed: {domain.ipv4Address}");
+                                            dirty = false;
                                         }
-                                        dirty = false;
                                     }
                                 }
                             }
