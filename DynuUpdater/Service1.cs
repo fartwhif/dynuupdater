@@ -63,7 +63,8 @@ namespace DynuUpdater
                 {
                     if (!getMyIp(out string myIp, out ex))
                     {
-                        return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
+                        myIp = prevIp;
+                        Log($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
                     }
                     if (prevIp != myIp)
                     {
@@ -75,60 +76,76 @@ namespace DynuUpdater
                 {
                     if (!GetDomainList(out DomainListResponse domainListResponse, out ex))
                     {
-                        return Abort($"Failed to obtain domain list.  Detail:{Environment.NewLine}{ex}");
-                    }
-                    if (domainListResponse == null)
-                    {
-                        return Abort($"domain list response is null");
-                    }
-                    if (domainListResponse.statusCode != 200)
-                    {
-                        return Abort($"domain list response status code was {domainListResponse.statusCode}");
-                    }
-                    if (domainListResponse.domains == null)
-                    {
-                        return Abort($"domain list is null");
-                    }
-                    List<Domain> domains = domainListResponse.domains;
-                    Domain domain = domains.FirstOrDefault(k => k.name == domainToUpdate);
-                    if (domain == null)
-                    {
-                        return Abort($"did not find {domainToUpdate} in domain list");
-                    }
-                    if (!getMyIp(out string myIp, out ex))
-                    {
-                        return Abort($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
-                    }
-                    if (prevIp != myIp)
-                    {
-                        Log($"current ip address is: {myIp}");
-                    }
-                    prevIp = myIp;
-                    if (domain.ipv4Address != myIp)
-                    {
-                        DomainUpdate update = new DomainUpdate()
-                        {
-                            ipv4Address = myIp,
-                            name = domainToUpdate,
-                        };
-                        if (!UpdateDomain(update, domain.id, out DomainUpdateResponse dur, out ex))
-                        {
-                            return Abort($"Failed to update domain.  Detail:{Environment.NewLine}{ex}");
-                        }
-                        if (dur == null)
-                        {
-                            return Abort($"update domain response was null");
-                        }
-                        if (dur.statusCode != 200)
-                        {
-                            return Abort($"update domain response status code was {dur.statusCode}");
-                        }
+                        Log($"Failed to obtain domain list.  Detail:{Environment.NewLine}{ex}");
                     }
                     else
                     {
-                        Log($"domain ip address confirmed: {domain.ipv4Address}");
+                        if (domainListResponse == null)
+                        {
+                            Log($"domain list response is null");
+                        }
+                        else
+                        {
+                            if (domainListResponse.statusCode != 200)
+                            {
+                                Log($"domain list response status code was {domainListResponse.statusCode}");
+                            }
+                            else
+                            {
+                                if (domainListResponse.domains == null)
+                                {
+                                    Log($"domain list is null");
+                                }
+                                else
+                                {
+                                    List<Domain> domains = domainListResponse.domains;
+                                    Domain domain = domains.FirstOrDefault(k => k.name == domainToUpdate);
+                                    if (domain == null)
+                                    {
+                                        return Abort($"did not find {domainToUpdate} in domain list");
+                                    }
+                                    if (!getMyIp(out string myIp, out ex))
+                                    {
+                                        myIp = prevIp;
+                                        Log($"Failed to obtain current ip address.  Detail:{Environment.NewLine}{ex}");
+                                    }
+                                    else
+                                    {
+                                        if (prevIp != myIp)
+                                        {
+                                            Log($"current ip address is: {myIp}.  Domain ip address is set to {domain.ipv4Address}");
+                                        }
+                                        prevIp = myIp;
+                                        if (domain.ipv4Address != myIp)
+                                        {
+                                            DomainUpdate update = new DomainUpdate()
+                                            {
+                                                ipv4Address = myIp,
+                                                name = domainToUpdate,
+                                            };
+                                            if (!UpdateDomain(update, domain.id, out DomainUpdateResponse dur, out ex))
+                                            {
+                                                Log($"Failed to update domain.  Detail:{Environment.NewLine}{ex}");
+                                            }
+                                            if (dur == null)
+                                            {
+                                                Log($"update domain response was null");
+                                            }
+                                            if (dur.statusCode != 200)
+                                            {
+                                                Log($"update domain response status code was {dur.statusCode}");
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Log($"domain ip address confirmed: {domain.ipv4Address}");
+                                        }
+                                        dirty = false;
+                                    }
+                                }
+                            }
+                        }
                     }
-                    dirty = false;
                 }
             }
         }
