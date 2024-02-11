@@ -8,10 +8,13 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Policy;
 using System.ServiceProcess;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+
+using static System.Net.WebRequestMethods;
 
 namespace DynuUpdater
 {
@@ -52,6 +55,9 @@ namespace DynuUpdater
             Exception ex = null;
             string domainToUpdate = ConfigurationManager.AppSettings["domain"];
             Log($"Keeping {domainToUpdate} updated with current internet IP address.");
+            string _nic = ConfigurationManager.AppSettings["nic"];
+            Log($"Using network interface {_nic}");
+            this.nic = IPAddress.Parse(_nic);
             while (true)
             {
                 Thread.Sleep(10000);
@@ -174,7 +180,8 @@ namespace DynuUpdater
             response = null;
             try
             {
-                string dlr = GetDynuClient().GetStringAsync("https://api.dynu.com/v2/dns").Result;
+                var url = "https://api.dynu.com/v2/dns";
+                string dlr = GetDynuClient(new Uri(url)).GetStringAsync(url).Result;
                 response = JsonConvert.DeserializeObject<DomainListResponse>(dlr);
                 return true;
             }
@@ -195,7 +202,8 @@ namespace DynuUpdater
                 Log($"sending update: {bod}");
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 StringContent body2 = new StringContent(bod, Encoding.UTF8, "application/json");
-                HttpResponseMessage res2 = GetDynuClient().PostAsync($"https://api.dynu.com/v2/dns/{id}", body2, cts.Token).Result;
+                string url = $"https://api.dynu.com/v2/dns/{id}";
+                HttpResponseMessage res2 = GetDynuClient(new Uri(url)).PostAsync(url, body2, cts.Token).Result;
                 string res3 = res2.Content.ReadAsStringAsync().Result;
                 response = JsonConvert.DeserializeObject<DomainUpdateResponse>(res3);
                 Log($"update sent");
@@ -207,9 +215,29 @@ namespace DynuUpdater
                 return false;
             }
         }
-        private HttpClient GetDynuClient()
+        private IPAddress nic { get; set; } = null;
+        private IPEndPoint BindIPEndPoint(ServicePoint servicePoint, IPEndPoint remoteEndPoint, int retryCount)
         {
+            return new IPEndPoint(nic, 0);
+        }
+
+        private HttpClient GetBasicClient(Uri address)
+        {
+            ServicePoint servicePoint = ServicePointManager.FindServicePoint(address);
+            servicePoint.BindIPEndPointDelegate = BindIPEndPoint;
+
+            //Will cause bind to be called periodically
+            servicePoint.ConnectionLeaseTimeout = 0;
+
             HttpClient client = new HttpClient();
+            //will cause bind to be called for each request (as long as the consumer of the request doesn't set it back to true!
+            client.DefaultRequestHeaders.ConnectionClose = true;
+            return client;
+
+        }
+        private HttpClient GetDynuClient(Uri address)
+        {
+            HttpClient client = GetBasicClient(address);
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             string key = ConfigurationManager.AppSettings["api_key"];
@@ -222,7 +250,8 @@ namespace DynuUpdater
             ex = null;
             try
             {
-                string response = new HttpClient().GetStringAsync("http://checkip.dynu.com").Result;
+                string url = "http://checkip.dynu.com";
+                string response = GetBasicClient(new Uri(url)).GetStringAsync(url).Result;
                 Match match = Regex.Match(response, @"\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b");
                 if (!match.Success)
                 {
